@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>PeerHost Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #0f1117;
+    --panel: #181b25;
+    --panel-2: #1f2330;
+    --text: #e6e7eb;
+    --muted: #8a8f9c;
+    --accent: #4fc3f7;
+    --good: #4ade80;
+    --warn: #f59e0b;
+    --bad: #f87171;
+    --border: #2a2f3d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    padding: 1.5rem 2rem; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--panel);
+  }
+  header h1 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+  header h1 .badge {
+    display: inline-block; font-size: 0.7rem; padding: 0.15rem 0.5rem;
+    background: var(--accent); color: #0f1117; border-radius: 4px;
+    margin-left: 0.5rem; vertical-align: middle; font-weight: 700;
+  }
+  main { padding: 2rem; max-width: 1100px; margin: 0 auto; }
+  section { margin-bottom: 2rem; }
+  h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em;
+       color: var(--muted); margin: 0 0 0.75rem 0; font-weight: 600; }
+  .grid { display: grid; gap: 1rem; }
+  .grid.cols-4 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 1rem;
+  }
+  .stat .label { color: var(--muted); font-size: 0.75rem;
+                 text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat .value { font-size: 1.5rem; font-weight: 600; margin-top: 0.25rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th { text-align: left; color: var(--muted); font-weight: 500;
+       padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+  td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  .pill {
+    display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px;
+    font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
+  }
+  .pill.owned { background: rgba(79, 195, 247, 0.15); color: var(--accent); }
+  .pill.mirror { background: rgba(74, 222, 128, 0.15); color: var(--good); }
+  .pill.publisher { background: rgba(79, 195, 247, 0.15); color: var(--accent); }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .muted { color: var(--muted); }
+  .empty { color: var(--muted); padding: 1.5rem; text-align: center;
+           font-size: 0.9rem; }
+  .footer { color: var(--muted); font-size: 0.8rem; padding-top: 1rem; }
+  .doctor-grid { display: grid; grid-template-columns: 1fr 1fr;
+                 gap: 0.5rem 1.5rem; font-size: 0.85rem; }
+  .doctor-grid .key { color: var(--muted); }
+  .ok { color: var(--good); }
+  .warn { color: var(--warn); }
+  .pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+           background: var(--good); margin-right: 0.4rem; vertical-align: middle;
+           animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>PeerHost <span class="badge" id="role-badge">…</span></h1>
+  <div class="muted mono" id="node-id-short">…</div>
+</header>
+<main>
+
+  <section>
+    <h2>Status</h2>
+    <div class="grid cols-4">
+      <div class="card stat"><div class="label">Role</div>
+        <div class="value" id="stat-role">…</div></div>
+      <div class="card stat"><div class="label">Owned Site</div>
+        <div class="value" id="stat-owned">…</div></div>
+      <div class="card stat"><div class="label">Mirroring</div>
+        <div class="value" id="stat-mirrors">…</div></div>
+      <div class="card stat"><div class="label">Peers</div>
+        <div class="value" id="stat-peers">…</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Sites on this node</h2>
+    <div class="card" style="padding: 0;">
+      <table>
+        <thead><tr>
+          <th>Name</th><th>Kind</th><th>URL</th><th>Version</th>
+          <th>Size</th><th>Files</th><th>Last sync</th>
+        </tr></thead>
+        <tbody id="sites-body"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Peers visible on the network</h2>
+    <div class="card" style="padding: 0;">
+      <table>
+        <thead><tr>
+          <th>Site</th><th>IP</th><th>Port</th><th>Role</th>
+          <th>Node</th><th>Last seen</th>
+        </tr></thead>
+        <tbody id="peers-body"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Doctor</h2>
+    <div class="card">
+      <div class="doctor-grid" id="doctor-grid">Loading…</div>
+    </div>
+  </section>
+
+  <div class="footer">
+    <span class="pulse"></span>
+    Auto-refresh every 5 seconds.
+    PeerHost v<span id="footer-version">…</span>
+  </div>
+</main>
+
+<script>
+"use strict";
+
+function timeAgo(secs) {
+  if (secs == null) return "—";
+  if (secs < 60) return secs + "s ago";
+  if (secs < 3600) return Math.floor(secs/60) + "m ago";
+  return Math.floor(secs/3600) + "h ago";
+}
+
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val == null ? "" : String(val);
+}
+
+function el(tag, attrs, children) {
+  const node = document.createElement(tag);
+  if (attrs) {
+    for (const k in attrs) {
+      if (k === "class") node.className = attrs[k];
+      else if (k === "text") node.textContent = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    }
+  }
+  if (children) {
+    for (const c of children) {
+      if (c == null) continue;
+      node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    }
+  }
+  return node;
+}
+
+function replaceTbody(id, rows) {
+  const tbody = document.getElementById(id);
+  tbody.replaceChildren(...rows);
+}
+
+function emptyRow(cols, msg) {
+  return el("tr", null, [
+    el("td", { colspan: String(cols), class: "empty", text: msg }),
+  ]);
+}
+
+function siteRow(s) {
+  const url = s.local_url;
+  const displayUrl = url.replace(/^http:\/\//, "");
+  const link = el("a", { href: url, target: "_blank", text: displayUrl });
+  return el("tr", null, [
+    el("td", null, [el("b", { text: s.name })]),
+    el("td", null, [el("span", { class: "pill " + s.kind, text: s.kind })]),
+    el("td", null, [link]),
+    el("td", { class: "mono", text: s.version }),
+    el("td", { text: s.total_size_human }),
+    el("td", { text: s.file_count }),
+    el("td", {
+      text: s.last_sync_secs_ago != null
+        ? timeAgo(s.last_sync_secs_ago)
+        : (s.kind === "owned" ? "—" : "never"),
+    }),
+  ]);
+}
+
+function peerRow(p) {
+  return el("tr", null, [
+    el("td", null, [el("b", { text: p.site_name || "—" })]),
+    el("td", { class: "mono", text: p.ip }),
+    el("td", { class: "mono", text: p.port }),
+    el("td", null, [el("span", { class: "pill " + p.role, text: p.role })]),
+    el("td", { class: "mono muted", text: p.node_id_short }),
+    el("td", { text: timeAgo(p.last_seen_secs_ago) }),
+  ]);
+}
+
+function doctorKV(key, valueText, cls) {
+  return [
+    el("div", { class: "key", text: key }),
+    el("div", { class: cls || "", text: valueText }),
+  ];
+}
+
+async function refresh() {
+  try {
+    const [status, sites, peers, doctor] = await Promise.all([
+      fetch("/api/status").then(r => r.json()),
+      fetch("/api/sites").then(r => r.json()),
+      fetch("/api/peers").then(r => r.json()),
+      fetch("/api/doctor").then(r => r.json()),
+    ]);
+
+    setText("role-badge", status.role);
+    setText("node-id-short", "node " + status.node_id_short);
+    setText("stat-role", status.role);
+    setText("stat-owned", status.owned_site || "—");
+    setText("stat-mirrors", status.mirrored_count);
+    setText("stat-peers", status.peers_count);
+    setText("footer-version", status.peerhost_version);
+
+    if (!Array.isArray(sites) || sites.length === 0) {
+      replaceTbody("sites-body", [emptyRow(7, "No sites yet. Run `peerhost serve ./your-folder` or wait for peers.")]);
+    } else {
+      replaceTbody("sites-body", sites.map(siteRow));
+    }
+
+    if (!Array.isArray(peers) || peers.length === 0) {
+      replaceTbody("peers-body", [emptyRow(6, "No peers visible. Run `peerhost join` on another device.")]);
+    } else {
+      replaceTbody("peers-body", peers.map(peerRow));
+    }
+
+    const dg = document.getElementById("doctor-grid");
+    const httpStatus = doctor.http_port_available
+      ? ["available", "ok"]
+      : ["in use (server bound)", "warn"];
+    const mdnsStatus = doctor.mdns_port_available
+      ? ["unbound (responder may not be running)", "warn"]
+      : ["in use (responder active) ✓", "ok"];
+    dg.replaceChildren(
+      ...doctorKV("LAN IP", doctor.lan_ip, "mono"),
+      ...doctorKV("Hostname", doctor.hostname, "mono"),
+      ...doctorKV("HTTP port", httpStatus[0], httpStatus[1]),
+      ...doctorKV("mDNS port 5353", mdnsStatus[0], mdnsStatus[1]),
+      ...doctorKV("Data directory", doctor.data_dir, "mono"),
+      ...doctorKV("PeerHost version", doctor.peerhost_version, "mono"),
+    );
+  } catch (e) {
+    console.error("refresh failed", e);
+  }
+}
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

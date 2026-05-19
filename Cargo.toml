@@ -1,0 +1,61 @@
+[package]
+name = "peerhost"
+version = "0.1.0"
+edition = "2021"
+description = "Your computer is your server. LAN website hosting made simple."
+license = "MIT"
+repository = "https://github.com/peerhost/peerhost"
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+axum = { version = "0.7", features = ["multipart"] }
+axum-server = { version = "0.7", features = ["tls-rustls"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "compression-gzip", "fs", "trace", "set-header"] }
+hyper = { version = "1", features = ["full"] }
+rustls = "0.23"
+rcgen = "0.13"
+mdns-sd = "0.11"
+sha2 = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+clap = { version = "4", features = ["derive"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+notify = "7"
+rust-embed = "8"
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", features = ["serde"] }
+mime_guess = "2"
+tokio-util = { version = "0.7", features = ["io"] }
+bytes = "1"
+hex = "0.4"
+dirs = "5"
+anyhow = "1"
+thiserror = "2"
+rusqlite = { version = "0.32", features = ["bundled"] }
+local-ip-address = "0.6"
+hostname = "0.4"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream"] }
+futures-util = "0.3"
+qrcode = { version = "0.14", default-features = false }
+walkdir = "2"
+
+[lib]
+name = "peerhost"
+path = "src/lib.rs"
+
+[[bin]]
+name = "peerhost"
+path = "src/main.rs"
+
+[[test]]
+name = "integration"
+path = "tests/integration/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+codegen-units = 1
+panic = "abort"
